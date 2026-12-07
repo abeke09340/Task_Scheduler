@@ -1,6 +1,6 @@
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
 import { getActiveUserId } from '../stores/auth'
-import type { Category, Goal, ScheduleItem } from '../types/models'
+import type { Category, Goal, ScheduleItem, UpcomingEvent } from '../types/models'
 import { createLocalRepository, localKeyValue } from './local'
 import type { Repository } from './repository'
 import {
@@ -16,6 +16,8 @@ import {
 const localGoals = createLocalRepository<Goal>('goals', getActiveUserId)
 const localCategories = createLocalRepository<Category>('categories', getActiveUserId)
 const localSchedule = createLocalRepository<ScheduleItem>('schedule', getActiveUserId)
+// shortcut: events хранятся в localStorage до добавления таблицы events в Supabase
+const localEvents = createLocalRepository<UpcomingEvent>('events', getActiveUserId)
 
 const supabaseGoals = isSupabaseConfigured
   ? createSupabaseRepository<Goal>(
@@ -82,6 +84,7 @@ export const repos = {
   goals: createSmartRepo(localGoals, supabaseGoals),
   categories: createSmartRepo(localCategories, supabaseCategories),
   schedule: createSmartRepo(localSchedule, supabaseSchedule),
+  events: localEvents,
 }
 
 export const kv = localKeyValue

@@ -24,10 +24,10 @@ import { useGoals } from '../../stores/goals'
 import type { Goal, GoalType, ISODate, Period } from '../../types/models'
 import { CarryOverGoalsModal } from './CarryOverGoalsModal'
 import { DailyGoalsView, type GoalsViewMode } from './DailyGoalsView'
-import { DayDatePicker } from './DayDatePicker'
 import { GoalCard } from './GoalCard'
 import { GoalForm } from './GoalForm'
 import { GoalsHistoryModal } from './GoalsHistoryModal'
+import { PeriodDatePicker } from './PeriodDatePicker'
 
 const DAILY_VIEW_MODE_STORAGE_KEY = 'planner:v1:goals-view-mode:daily'
 const GENERAL_VIEW_MODE_STORAGE_KEY = 'planner:v1:goals-view-mode:general'
@@ -75,8 +75,11 @@ export function GoalsPage() {
   const [form, setForm] = useState<FormState>({ mode: 'closed' })
   const [historyOpen, setHistoryOpen] = useState(false)
   const [carryOverOpen, setCarryOverOpen] = useState(false)
-  const [todayStr] = useState(() => toISODate(new Date()))
+  const [today] = useState(() => new Date())
+  const todayStr = useMemo(() => toISODate(today), [today])
+  const currentWeekKey = useMemo(() => periodStartKey('week', today), [today])
   const [selectedDayDate, setSelectedDayDate] = useState<ISODate>(todayStr)
+  const [selectedWeekStart, setSelectedWeekStart] = useState<ISODate>(currentWeekKey)
   // Раздельный режим отображения для ежедневных и общих целей
   const [dailyViewMode, setDailyViewMode] = useState<GoalsViewMode>(() => {
     try {
@@ -121,23 +124,39 @@ export function GoalsPage() {
     }
   }
 
-  const startKey = period === 'day' ? selectedDayDate : periodStartKey(period)
+  const startKey =
+    period === 'day'
+      ? selectedDayDate
+      : period === 'week'
+        ? selectedWeekStart
+        : periodStartKey(period)
 
-  // Даты с дневными целями (для точек-индикаторов в календаре)
-  const dayGoalDates = useMemo(() => {
-    const set = new Set<ISODate>()
+  const activeDate = useMemo(
+    () =>
+      period === 'day'
+        ? parseISO(selectedDayDate)
+        : period === 'week'
+          ? parseISO(selectedWeekStart)
+          : undefined,
+    [period, selectedDayDate, selectedWeekStart],
+  )
+
+  // Даты с дневными и недельными целями (для точек-индикаторов в календаре)
+  const { dayGoalDates, weekGoalDates } = useMemo(() => {
+    const daySet = new Set<ISODate>()
+    const weekSet = new Set<ISODate>()
     for (const g of goals) {
-      if (!g.deletedAt && g.period === 'day') {
-        set.add(g.periodStart)
-      }
+      if (g.deletedAt) continue
+      if (g.period === 'day') daySet.add(g.periodStart)
+      else if (g.period === 'week') weekSet.add(g.periodStart)
     }
-    return set
+    return { dayGoalDates: daySet, weekGoalDates: weekSet }
   }, [goals])
 
   // Список дней для подсчета прогресса ежедневных целей
   const currentPeriodDays = useMemo(() => {
-    return period === 'month' ? getMonthDays() : getWeekDays()
-  }, [period])
+    return period === 'month' ? getMonthDays() : getWeekDays(activeDate)
+  }, [period, activeDate])
 
   const currentPeriodDates = useMemo(() => currentPeriodDays.map((d) => d.date), [currentPeriodDays])
 
@@ -196,7 +215,7 @@ export function GoalsPage() {
       }
     }
 
-    const prevKey = previousWeekStartKey()
+    const prevKey = previousWeekStartKey(parseISO(startKey))
     const hasPrev = pastWeekly.some((g) => g.periodStart === prevKey)
     const targetSourceKey = hasPrev
       ? prevKey
@@ -230,7 +249,6 @@ export function GoalsPage() {
 
   // Расчёт прогресса в зависимости от выбранной вкладки
   const { progress, progressSubtitle } = useMemo(() => {
-    const activeDate = period === 'day' ? parseISO(selectedDayDate) : undefined
     if (!hasSubTabs || subTab === 'general') {
       const prog = averageProgress(generalGoals)
       const done = generalGoals.filter((g) => isGoalDone(g)).length
@@ -256,7 +274,7 @@ export function GoalsPage() {
         progressSubtitle: `${periodLabel(period, activeDate)}${dailyGoals.length > 0 ? ` · отмечено ${checkedCount} из ${totalPossible} дней` : ''}`,
       }
     }
-  }, [hasSubTabs, subTab, generalGoals, dailyGoals, currentPeriodDates, period, selectedDayDate])
+  }, [hasSubTabs, subTab, generalGoals, dailyGoals, currentPeriodDates, period, activeDate])
 
   const setPeriod = (p: Period) => {
     const nextParams: Record<string, string> = { period: p }
@@ -396,12 +414,13 @@ export function GoalsPage() {
         </div>
       )}
 
-      {/* Date picker для вкладки «День» (сворачиваемый / раскрываемый календарь) */}
-      {period === 'day' && (
-        <DayDatePicker
-          value={selectedDayDate}
-          onChange={setSelectedDayDate}
-          goalDates={dayGoalDates}
+      {/* Сворачиваемый календарь для вкладок «День» и «Неделя» */}
+      {(period === 'day' || period === 'week') && (
+        <PeriodDatePicker
+          mode={period}
+          value={period === 'day' ? selectedDayDate : selectedWeekStart}
+          onChange={period === 'day' ? setSelectedDayDate : setSelectedWeekStart}
+          markedDates={period === 'day' ? dayGoalDates : weekGoalDates}
         />
       )}
 
@@ -427,6 +446,7 @@ export function GoalsPage() {
             categories={categories}
             period={period}
             viewMode={viewMode}
+            baseDate={activeDate}
             onAddGoal={(categoryId) => setForm({ mode: 'create', initialType: 'daily', initialCategoryId: categoryId })}
             onEditGoal={(goal) => setForm({ mode: 'edit', goal })}
             onCarryOver={period === 'week' ? () => setCarryOverOpen(true) : undefined}
@@ -437,7 +457,9 @@ export function GoalsPage() {
             title={
               period === 'day' && selectedDayDate !== todayStr
                 ? `На ${format(parseISO(selectedDayDate), 'd MMMM', { locale: ru })} целей пока нет`
-                : EMPTY_TEXT[period]
+                : period === 'week' && selectedWeekStart !== currentWeekKey
+                  ? `На ${periodLabel('week', parseISO(selectedWeekStart))} общих целей пока нет`
+                  : EMPTY_TEXT[period]
             }
             action={
               <div className="flex flex-wrap items-center justify-center gap-2">
@@ -523,7 +545,13 @@ export function GoalsPage() {
         <GoalForm
           goal={form.mode === 'edit' ? form.goal : undefined}
           defaultPeriod={period}
-          defaultDate={period === 'day' ? selectedDayDate : undefined}
+          defaultDate={
+            period === 'day'
+              ? selectedDayDate
+              : period === 'week'
+                ? selectedWeekStart
+                : undefined
+          }
           initialGoalType={form.mode === 'create' ? form.initialType : undefined}
           initialCategoryId={form.mode === 'create' ? form.initialCategoryId : undefined}
           onClose={() => setForm({ mode: 'closed' })}

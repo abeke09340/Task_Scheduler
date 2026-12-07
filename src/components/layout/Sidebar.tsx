@@ -14,6 +14,7 @@ import { NavLink } from 'react-router'
 import { cn } from '../../lib/utils'
 import { useAuth } from '../../stores/auth'
 import { useCategories } from '../../stores/categories'
+import { useEvents } from '../../stores/events'
 import { useGoals } from '../../stores/goals'
 import { useProfile } from '../../stores/profile'
 import { useSchedule } from '../../stores/schedule'
@@ -54,6 +55,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
       useGoals.getState().load(),
       useSchedule.getState().load(),
       useProfile.getState().load(),
+      useEvents.getState().load(),
     ])
   }
 

@@ -17,6 +17,7 @@ interface DailyGoalsViewProps {
   categories: Category[]
   period: Period
   viewMode: GoalsViewMode
+  baseDate?: Date
   onAddGoal: (categoryId?: string) => void
   onEditGoal: (goal: Goal) => void
   onCarryOver?: () => void
@@ -28,6 +29,7 @@ export function DailyGoalsView({
   categories,
   period,
   viewMode,
+  baseDate,
   onAddGoal,
   onEditGoal,
   onCarryOver,
@@ -38,8 +40,8 @@ export function DailyGoalsView({
 
   // Получаем дни текущего периода (7 дней для недели или все дни для месяца)
   const days = useMemo(() => {
-    return period === 'month' ? getMonthDays() : getWeekDays()
-  }, [period])
+    return period === 'month' ? getMonthDays(baseDate) : getWeekDays(baseDate)
+  }, [period, baseDate])
 
   // Группируем цели по категориям
   const activeCategories = useMemo(() => {

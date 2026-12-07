@@ -9,6 +9,7 @@ import { OverviewPage } from './pages/Overview/OverviewPage'
 import { SchedulePage } from './pages/Schedule/SchedulePage'
 import { useAuth } from './stores/auth'
 import { useCategories } from './stores/categories'
+import { useEvents } from './stores/events'
 import { useGoals } from './stores/goals'
 import { useProfile } from './stores/profile'
 import { useSchedule } from './stores/schedule'
@@ -30,6 +31,7 @@ export default function App() {
         useSchedule.getState().load(),
         useCategories.getState().load(),
         useProfile.getState().load(),
+        useEvents.getState().load(),
       ])
     }
 

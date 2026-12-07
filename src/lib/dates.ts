@@ -162,4 +162,38 @@ export function getUpcomingWeekDays(baseDate: Date = new Date()): UpcomingDayTab
   return days
 }
 
+export interface UpcomingDayCard {
+  date: ISODate
+  weekdayFull: string
+  weekdayShort: string
+  dayNumber: string
+  monthShort: string
+  fullLabel: string
+  isToday: boolean
+  isTomorrow: boolean
+  isWeekend: boolean
+}
+
+/** Возвращает N предстоящих дней начиная с сегодняшнего (по умолчанию 15: напр. 8 дек – 22 дек) */
+export function getUpcomingDays(count = 15, baseDate: Date = new Date()): UpcomingDayCard[] {
+  const days: UpcomingDayCard[] = []
+  for (let i = 0; i < count; i++) {
+    const d = new Date(baseDate)
+    d.setDate(baseDate.getDate() + i)
+    const dow = d.getDay()
+    days.push({
+      date: toISODate(d),
+      weekdayFull: capitalize(format(d, 'EEEE', { locale: ru })),
+      weekdayShort: capitalize(format(d, 'EEEEEE', { locale: ru })),
+      dayNumber: format(d, 'd'),
+      monthShort: format(d, 'MMM', { locale: ru }).replace(/\.$/, ''),
+      fullLabel: capitalize(format(d, 'EEEE, d MMMM', { locale: ru })),
+      isToday: i === 0,
+      isTomorrow: i === 1,
+      isWeekend: dow === 0 || dow === 6,
+    })
+  }
+  return days
+}
+
 

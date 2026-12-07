@@ -4,6 +4,7 @@ import { validatePassword } from '../../lib/auth-crypto'
 import { cn } from '../../lib/utils'
 import { useAuth } from '../../stores/auth'
 import { useCategories } from '../../stores/categories'
+import { useEvents } from '../../stores/events'
 import { useGoals } from '../../stores/goals'
 import { useProfile } from '../../stores/profile'
 import { useSchedule } from '../../stores/schedule'
@@ -42,6 +43,7 @@ export function AuthModal({ onClose, dismissible = false }: AuthModalProps) {
       useGoals.getState().load(),
       useSchedule.getState().load(),
       useProfile.getState().load(),
+      useEvents.getState().load(),
     ])
   }
 

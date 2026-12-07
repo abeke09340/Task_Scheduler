@@ -6,6 +6,7 @@ import './index.css'
 import { ensureSeed } from './storage/seed'
 import { useAuth } from './stores/auth'
 import { useCategories } from './stores/categories'
+import { useEvents } from './stores/events'
 import { useGoals } from './stores/goals'
 import { useProfile } from './stores/profile'
 import { useSchedule } from './stores/schedule'
@@ -18,6 +19,7 @@ async function bootstrap() {
     useGoals.getState().load(),
     useProfile.getState().load(),
     useSchedule.getState().load(),
+    useEvents.getState().load(),
   ])
 }
 

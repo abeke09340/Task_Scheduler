@@ -106,3 +106,20 @@ export interface ScheduleSettings {
   mergedTimes?: string[]
 }
 
+export type UpcomingEventType = 'deadline' | 'study'
+
+export interface UpcomingEvent extends BaseEntity {
+  /** Дата события ('2026-12-08') */
+  date: ISODate
+  /** Разделение: дедлайн по уроку или что нужно выучить в этот день */
+  type: UpcomingEventType
+  /** Предмет / урок (например, "Алгоритмы") */
+  subject?: string
+  /** Название дедлайна или темы для изучения */
+  title: string
+  /** Необязательное время или пометка (например, "до 23:59", "главы 1–3") */
+  note?: string
+  color: ColorKey
+  done: boolean
+}
+
